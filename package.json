@@ -1,0 +1,21 @@
+{
+  "name": "security-check",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "postinstall": "yarn workspace @security-check/shared build && yarn workspace @security-check/engine build",
+    "dev:api": "yarn workspace @security-check/api start:dev",
+    "dev:web": "yarn workspace @security-check/web dev",
+    "build": "yarn workspaces run build",
+    "build:packages": "yarn workspace @security-check/shared build && yarn workspace @security-check/engine build",
+    "docker:up": "docker compose up -d",
+    "docker:down": "docker compose down",
+    "docker:logs": "docker compose logs -f"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
