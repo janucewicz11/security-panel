@@ -6,16 +6,33 @@
     "packages/*"
   ],
   "scripts": {
-    "postinstall": "yarn workspace @security-check/shared build && yarn workspace @security-check/engine build",
+    "postinstall": "yarn workspace @security-check/shared build && yarn workspace @security-check/engine build && yarn workspace @security-check/api prisma:generate",
     "dev:api": "yarn workspace @security-check/api start:dev",
     "dev:web": "yarn workspace @security-check/web dev",
     "build": "yarn workspaces run build",
     "build:packages": "yarn workspace @security-check/shared build && yarn workspace @security-check/engine build",
+    "prisma:generate": "yarn workspace @security-check/api prisma:generate",
+    "prisma:migrate": "yarn workspace @security-check/api prisma:migrate",
     "docker:up": "docker compose up -d",
     "docker:down": "docker compose down",
-    "docker:logs": "docker compose logs -f"
+    "docker:logs": "docker compose logs -f",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22.18.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "eslint-config-prettier": "^10.2.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-refresh": "^0.5.8",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.3",
+    "typescript": "5.9.3",
+    "typescript-eslint": "^8.76.0"
   }
 }

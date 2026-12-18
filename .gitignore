@@ -12,3 +12,10 @@ coverage
 apps/web/dist
 apps/api/dist
 packages/*/dist
+apps/api/src/generated/prisma
+apps/api/.env
+apps/api/.claude
+apps/api/.windsurf
+apps/api/.agents
+apps/api/skills-lock.json
+

@@ -29,9 +29,7 @@ function App() {
         <h2>API health</h2>
         {error && <p className="error">API offline: {error}</p>}
         {!error && !health && <p>Sprawdzam…</p>}
-        {health && (
-          <pre>{JSON.stringify(health, null, 2)}</pre>
-        )}
+        {health && <pre>{JSON.stringify(health, null, 2)}</pre>}
       </section>
     </main>
   );

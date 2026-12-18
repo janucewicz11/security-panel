@@ -23,6 +23,7 @@ describe('AppController (e2e)', () => {
       .expect((res) => {
         expect(res.body.status).toBe('ok');
         expect(res.body.service).toBe('api');
+        expect(res.body.database).toBe('up');
       });
   });
 
