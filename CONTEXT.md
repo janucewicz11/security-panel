@@ -39,7 +39,7 @@ Projekt ma być inspirowany OWASP ZAP / Burp Suite / Nuclei / Invicti / Beagle S
 
 **Zakres testów opierać na:** OWASP Web Security Testing Guide + wybrane kategorie OWASP Top 10.
 
-**Zasada bezpieczeństwa (obowiązkowa):** testy wyłącznie na systemach własnych lub objętych zgodą. Skaner domyślnie tylko na zatwierdzonych celach (allowlist domen, blokada prywatnych IP / metadata cloud, limity zapytań, izolacja przeglądarki).
+**Zakres celów:** skaner przyjmuje adres badanej aplikacji lokalnie albo pod publiczną domeną DNS.
 
 ---
 
@@ -117,7 +117,7 @@ Nie wystarczy złożyć bibliotek. Własny wkład:
 - **Modułowy silnik skanujący** (`scanner.engine`) orchestrujący crawler → detectors → risk → reports.
 - Własne detektory z logiką weryfikacji i zbierania evidence.
 - Algorytm / mechanizm oceny ryzyka i ograniczania false positives.
-- Bezpieczne ograniczenia skanera (allowlist, SSRF protections, rate limits, izolacja).
+- Bezpieczne ograniczenia skanera (rate limits, izolacja przeglądarki); cele mogą być lokalne albo pod publicznym DNS.
 - Panel + raporty + eksperymenty z metrykami.
 
 ### Proponowana struktura silnika (robocza)
@@ -188,7 +188,7 @@ Jedno zdanie: **wskazujesz cel → odpalasz skan → przeglądasz findings → e
 
 | Feature | Opis | Po co |
 |---------|------|-------|
-| Targets | Lista zatwierdzonych celów (URL, nazwa, notatka, opcjonalne dane logowania do *celu*) | allowlista + kontekst skanu |
+| Targets | Lista celów (URL lokalny albo publiczny DNS, nazwa, notatka, opcjonalne dane logowania do *celu*) | kontekst skanu |
 | Nowy skan | Wybór targetu, detektorów, limitu głębokości/intensywności | uruchomienie DAST |
 | Status skanu | `queued → running → completed \| failed` + postęp (faza: crawl / detect) | monitoring bez odświeżania w ciemno |
 | Wyniki skanu | Lista findings: detector, severity, endpoint, status | główny ekran wartości |
@@ -225,7 +225,7 @@ Moduły Nest (bez `auth/users`):
 
 | Moduł | Endpointy (szkic) | Odpowiedzialność |
 |-------|-------------------|------------------|
-| **Targets** | `POST/GET/PATCH/DELETE /targets` | CRUD celów, allowlista, opcjonalne credentials testowe A/B |
+| **Targets** | `POST/GET/PUT/DELETE /targets` | CRUD celów (lokalnych albo publicznych). Tworzenie tylko z URL; nazwa z DNS. Soft delete, twarde usunięcie osobno. Credentials A/B później |
 | **Scans** | `POST /scans`, `GET /scans`, `GET /scans/:id`, `GET /targets/:id/scans` | utworzenie skanu + enqueue; status; lista |
 | **Findings** | `GET /scans/:id/findings`, `GET /findings/:id` | wyniki i szczegóły + evidence |
 | **Compare** | `GET /targets/:id/compare?baseScanId=&againstScanId=` | diff findings między dwoma skanami |
@@ -234,7 +234,7 @@ Moduły Nest (bez `auth/users`):
 
 **Flow skanu**
 
-1. `POST /scans` → walidacja targetu (host na allowliście, anti-SSRF) → rekord `Scan` (`queued`) → job BullMQ.
+1. `POST /scans` → walidacja targetu (poprawny publiczny albo lokalny URL, anti-SSRF) → rekord `Scan` (`queued`) → job BullMQ.
 2. Worker bierze job → ustawia `running` → woła `packages/engine`.
 3. Engine: crawl → detektory → findings + evidence → scoring.
 4. Worker zapisuje wyniki → `completed` / `failed`.
@@ -304,7 +304,7 @@ security-check/
 
 ### 7.5 Frontend — ekrany MVP
 
-1. **Targets** — lista celów + dodawanie (URL z allowlisty).
+1. **Targets** — lista celów + dodawanie (URL lokalny albo publiczny DNS).
 2. **Nowy skan** — target, moduły, intensywność → start.
 3. **Szczegóły skanu** — status, summary counts, tabela findings.
 4. **Finding** — evidence + rekomendacja.
@@ -327,14 +327,14 @@ Bez osobnego „marketing dashboardu”. Ewentualne liczby (ile high/medium) ży
 | `redis` | kolejka |
 | `juice-shop` (profil lab) | celowo podatny target testowy |
 
-Env: `DATABASE_URL`, `REDIS_URL`, `TARGET_ALLOWLIST` (bez sekretów JWT panelu — nie ma user auth).  
+Env: `DATABASE_URL`, `REDIS_URL` (bez sekretów JWT panelu — nie ma user auth).  
 Worker: max 1–2 równoległe skany na start.
 
 ---
 
 ### 7.7 Model danych (MVP)
 
-- **Target** — baseUrl, name, notes, optional `authConfig` (konta testowe A/B do skanowanej app)
+- **Target** — baseUrl, name, notes, `deletedAt` (soft delete), optional `authConfig` (konta testowe A/B do skanowanej app)
 - **Scan** — targetId, status, config (detectors, intensity), timestamps, summary counts
 - **Finding** — scanId, detector, title, severity, endpoint, method, fingerprint, status
 - **Evidence** — findingId, request/response snippets, meta
@@ -377,7 +377,7 @@ Worker: max 1–2 równoległe skany na start.
 
 Domyślnie i obowiązkowo:
 
-- skan tylko zatwierdzonych celów (allowlist / explicit consent),
+- cel może być lokalny albo pod publiczną domeną DNS,
 - blokada adresów prywatnych / link-local / cloud metadata,
 - limity zapytań (rate limiting),
 - izolacja przeglądarki (Playwright),
@@ -456,7 +456,7 @@ Celem jest zaprojektowanie i implementacja autorskiego systemu DAST do automatyc
 7. Historia ma sens głównie jako **compare dwóch skanów**; nie buduj dashboardów analitycznych „na zapas”.
 8. Credentials A/B dotyczą **skanowanej aplikacji**, nie logowania do panelu.
 9. Priorytet implementacji: scaffold Yarn monorepo → api/db/queue → engine skeleton → crawler → headers/CORS → XSS → SQLi → IDOR → compare/export → web → eksperymenty.
-10. Każdy detektor: evidence + strategia false positives; tylko allowlistowane targety.
+10. Każdy detektor: evidence + strategia false positives. Cel może być lokalny albo pod publicznym DNS.
 11. Przy nowych decyzjach aktualizuj ten plik (szczególnie sekcje 5, 7, 13).
 
 ---

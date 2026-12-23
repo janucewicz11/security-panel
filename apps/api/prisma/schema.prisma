@@ -29,14 +29,17 @@ enum FindingStatus {
 }
 
 model Target {
-  id         String   @id @default(uuid())
+  id         String    @id @default(uuid())
   name       String
-  baseUrl    String
+  baseUrl    String    @unique
   notes      String?
   authConfig Json?
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  deletedAt  DateTime?
   scans      Scan[]
+
+  @@index([deletedAt])
 }
 
 model Scan {
