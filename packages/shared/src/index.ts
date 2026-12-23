@@ -30,3 +30,23 @@ export interface UpdateTargetDto {
   baseUrl?: string;
   notes?: string | null;
 }
+
+export interface ScanSummary {
+  findingsCount: number;
+  stub: boolean;
+}
+
+export interface ScanDto {
+  id: string;
+  targetId: string;
+  status: ScanStatus;
+  summary: ScanSummary | null;
+  errorMessage: string | null;
+  startedAt: string | null;
+  finishedAt: string | null;
+  createdAt: string;
+}
+
+export interface CreateScanDto {
+  targetId: string;
+}
