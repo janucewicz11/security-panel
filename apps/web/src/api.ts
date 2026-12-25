@@ -1,5 +1,6 @@
 import type {
   CreateTargetDto,
+  ScanDto,
   TargetDto,
   UpdateTargetDto,
 } from '@security-check/shared';
@@ -44,6 +45,10 @@ export function listTargets() {
   return request<TargetDto[]>('/targets');
 }
 
+export function getTarget(id: string) {
+  return request<TargetDto>(`/targets/${id}`);
+}
+
 export function createTarget(input: CreateTargetDto) {
   return request<TargetDto>('/targets', {
     method: 'POST',
@@ -60,4 +65,19 @@ export function updateTarget(id: string, input: UpdateTargetDto) {
 
 export function deleteTarget(id: string) {
   return request<void>(`/targets/${id}`, { method: 'DELETE' });
+}
+
+export function createScan(targetId: string) {
+  return request<ScanDto>('/scans', {
+    method: 'POST',
+    body: JSON.stringify({ targetId }),
+  });
+}
+
+export function getScan(id: string) {
+  return request<ScanDto>(`/scans/${id}`);
+}
+
+export function listTargetScans(targetId: string) {
+  return request<ScanDto[]>(`/targets/${targetId}/scans`);
 }
